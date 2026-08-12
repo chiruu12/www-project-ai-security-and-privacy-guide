@@ -196,7 +196,9 @@ Impact: Confidentiality breach of sensitive augmentation data through a conventi
 
 Augmentation data (ad hoc retrieved information inserted into a prompt, such as system prompts, or documents), needs to be transfered and stored - for example for Retrieval Augmented Generation typically in _vector databases_. This increases the attack surface for any sensitive data, since it's stored outside its regular storage with the regular protection (e.g., company document archive) and therefore requires additional protection.   
 
-So-called _vectors_ that form a representation of augmentation data are typically vulnerable for extracting information and should therefore be included in protection.
+So-called _vectors_ that form a representation of augmentation data are vulnerable to _embedding inversion_: a model reconstructs the source text from the stored embeddings. Reported recovery ranges from roughly 50-70% of the words in sentence embeddings up to 92% exact reconstruction of short inputs. Early methods trained an inversion model per encoder, which made this feel like a laboratory result. Later work removes that constraint and inverts zero-shot, with no encoder-specific training, in cross-domain and black-box settings, and remains effective against differential-privacy noise added at storage.
+
+The practical consequence is a classification one. An exposed vector store is often treated as low severity because "only the embeddings leaked" and the source documents are encrypted separately. If those embeddings can be inverted, that reasoning does not hold, and under GDPR Article 33 the notification assessment turns on the risk to data subjects. Treat a leak of embeddings as a leak of the data they were derived from.
 
 Alternative ways for augmentation data to leak are:
 - [input data leak](/go/inputdataleak/)
@@ -210,6 +212,8 @@ Alternative ways for augmentation data to leak are:
     - [NIST AI 100-2: sec. 3.2.2: Poisoning Attacks](https://csrc.nist.gov/pubs/ai/100/2/e2023/final)
 <!-- OPENCRE_SECTION_CRE_END slug=augmentationdataleak -->
 - [Mitigating Security Risks in RAG LLM Applications, November 2023, CSA](https://cloudsecurityalliance.org/blog/2023/11/22/mitigating-security-risks-in-retrieval-augmented-generation-rag-llm-applications)
+- [Text Embeddings Reveal (Almost) As Much As Text, Morris et al., EMNLP 2023](https://arxiv.org/abs/2310.06816) - the Vec2Text method, per-encoder inversion
+- [Universal Zero-shot Embedding Inversion, Zhang, Morris and Shmatikov, 2025](https://arxiv.org/abs/2504.00147) - zero-shot, black-box inversion
 
 **Controls**
 - See [General controls](/go/generalcontrols/)
@@ -221,6 +225,8 @@ Alternative ways for augmentation data to leak are:
 
 **Description**  
 See the [security program](/go/secprogram/) and [application security](/go/secdevprogram/), [development environment security](/go/devsecurity/), and [data segregation](/go/segregatedata/) to protect the confidentiality of transporting and storing augmentation data (e.g., access control, encryption, minimize retention).
+
+Because embeddings can be inverted back to their source text, hold vector database backups at the sensitivity tier of the source documents, and treat sending embeddings to a third-party embedding service as a transfer of the underlying data.
 
 
 
